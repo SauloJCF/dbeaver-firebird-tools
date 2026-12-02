@@ -21,7 +21,7 @@ Implementar a ADR 0006, sem mudar nenhum comportamento do depurador.
 - [x] `.\mvnw clean verify` termina em `BUILD SUCCESS` com a mesma contagem de testes verdes de antes (228, contra o Firebird 5 local).
 - [x] O zip tem a feature `...psqldebug.feature`, o plugin renomeado e o `org.eclipse.debug.ui`.
 - [x] Nenhuma ocorrência de `dev.fbdebug` fora de `docs/adr/` (ADRs antigas, que são histórico) e deste diretório `.scratch`.
-- [ ] Instalação limpa do novo zip num DBeaver 26.2.2 mostra o menu **PSQL Debug** como antes. (passo humano)
+- [x] Instalação limpa do novo zip num DBeaver 26.2.2 mostra o menu **PSQL Debug** como antes. (passo humano; confirmado pelo usuário em 2026-12-02)
 - [x] ADR 0004 recebe uma nota ("renomeado na ADR 0006") sem reescrever a decisão.
 - [x] `GLOSSARY.md` e `CLAUDE.md` continuam coerentes (contexto único).
 
@@ -52,3 +52,5 @@ Implementar a ADR 0006, sem mudar nenhum comportamento do depurador.
 - Correção: `TestDatabase.connect()` passa `dataTypeBind=boolean to native;decfloat to native;int128 to native;time zone to native`. Só os testes mudaram.
 - `.\mvnw clean verify`: 228 testes, 0 falhas, `BUILD SUCCESS`.
 - Atenção: conexões do DBeaver a um servidor com essa configuração terão o mesmo comportamento em `BOOLEAN`/`DECFLOAT`. O plugin não trata isso, e está fora do escopo deste issue.
+
+- 2026-12-02 (passo humano): o usuário confirmou, ao testar o zip no DBeaver, que o menu **PSQL Debug** aparece como antes; critério marcado.

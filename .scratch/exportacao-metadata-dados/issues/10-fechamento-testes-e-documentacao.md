@@ -13,7 +13,7 @@ Blocked by: 09
 
 ## Critérios de aceite
 
-- [ ] Critérios 1–8 da spec cumpridos num DBeaver 26.2.2 limpo, seguindo só a documentação. (passo humano)
+- [x] Critérios 1–8 da spec cumpridos num DBeaver 26.2.2 limpo, seguindo só a documentação. (passo humano; confirmado pelo usuário em 2026-12-02)
 - [x] Suíte inteira verde, incluindo os testes do depurador (231 hoje; o "228" do texto era a contagem antiga).
 - [x] Nenhuma `allowed-diffs` sem justificativa.
 
@@ -24,3 +24,5 @@ Blocked by: 09
 - Docs: `docs/instalacao-export.md`, `docs/exportacao.md` (opções, Fases, charset, aviso de `-clean`), `docs/regenerar-referencias-ibexpert.md`; README com a tabela de plugins apontando para elas. Spec: nota sobre os triggers no Script de dados. Glossário: nada mudou nas definições.
 - Decisão (pendência do 08/09): o Script de dados **não** ganha `ALTER TRIGGER … INACTIVE/ACTIVE`; fica documentado em `exportacao.md` (rodar os dados antes de criar os triggers ou desativá-los).
 - Pendências humanas: (1) critérios 1–8 da spec num DBeaver 26.2.2 limpo seguindo só a documentação (o primeiro critério do issue fica `- [ ]`); o wizard e o job nunca foram abertos no DBeaver, e "UI não trava" só se vê lá; (2) prints da instalação do export (a doc remete aos do depurador, não embute imagens); o critério 6 da spec (WIN1252 com `NONE`) é coberto pelo `DataExtractionTest`, não pelo teste de ponta a ponta, que é só UTF8 com opções padrão; a spec ainda lista a ordem das Fases com UDFs e collations depois das exceptions, diferente do código (a doc nova segue o código); (3) os `- [ ]` abertos dos issues 01 e 05 também dependem de instalar o zip e de rodar no DBeaver.
+
+- 2026-12-02 (passo humano): o usuário relatou ter feito os testes no DBeaver e que está tudo ok; critério 1 marcado. Não registrei o que foi exercitado em detalhe.
