@@ -1,0 +1,125 @@
+# Build, testes e release. Passo a passo para publicar: "Publicar uma release" no README.
+name: build
+
+on:
+  pull_request:
+    branches: [develop, master]
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # A versão do DBeaver acompanha o .target (releng/dev.fbtools.dbeaver.target); mude os dois juntos.
+  DBEAVER_VERSION: '26.2.2'
+  DBEAVER_SHA256: 'ea6f4c7cc864d15fc5ce64e4142e1c785acf2699b198bf9a3b0e9db93adb909c'
+  FIREBIRD_TAG: 'v5.0.4'
+  FIREBIRD_INSTALLER: 'Firebird-5.0.4.1812-0-windows-x64.exe'
+  FIREBIRD_SHA256: '26881a3300e03d45d1a4d4ade645ab66ab6f8666fea9678e4cbffa7c70fe15ff'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Conferir a versão
+        run: ./releng/check-version.ps1 -Tag "$(if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME })"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # O .target lê os bundles de %LOCALAPPDATA%\DBeaver\plugins.
+      - name: Baixar o DBeaver (target platform)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "dbeaver-ce-$env:DBEAVER_VERSION-windows-x86_64.zip"
+          gh release download $env:DBEAVER_VERSION --repo dbeaver/dbeaver --pattern $zip --dir $env:RUNNER_TEMP
+          $path = Join-Path $env:RUNNER_TEMP $zip
+          if ((Get-FileHash $path -Algorithm SHA256).Hash -ne $env:DBEAVER_SHA256) { throw "SHA-256 inesperado: $zip" }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'dbeaver'
+          Expand-Archive $path $unpacked
+          $plugins = Get-ChildItem $unpacked -Recurse -Directory -Filter plugins | Select-Object -First 1
+          if (-not $plugins) { throw "Pasta plugins não encontrada em $zip" }
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\DBeaver" | Out-Null
+          Move-Item $plugins.FullName "$env:LOCALAPPDATA\DBeaver\plugins"
+
+      # Instalado na pasta padrão: um teste da exportação procura o isql nela e é pulado se não achar.
+      - name: Instalar o Firebird 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download $env:FIREBIRD_TAG --repo FirebirdSQL/firebird --pattern $env:FIREBIRD_INSTALLER --dir $env:RUNNER_TEMP
+          $installer = Join-Path $env:RUNNER_TEMP $env:FIREBIRD_INSTALLER
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $env:FIREBIRD_SHA256) { throw "SHA-256 inesperado: $env:FIREBIRD_INSTALLER" }
+
+          $config = Get-Content fbdebug-test.properties.example -Encoding utf8
+          $password = ($config -match '^password=')[0] -replace '^password=', ''
+          $process = Start-Process $installer -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/SYSDBAPASSWORD=$password"
+          if ($process.ExitCode -ne 0) { throw "Instalador do Firebird saiu com $($process.ExitCode)" }
+          Get-Service 'Firebird*' | Where-Object Status -ne 'Running' | Start-Service
+
+          $database = (Join-Path $env:RUNNER_TEMP 'fbtest') -replace '\\', '/'
+          New-Item -ItemType Directory -Force $database | Out-Null
+          # O serviço roda com outra conta e precisa gravar nessa pasta.
+          icacls $database /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
+          $config -replace '^database=.*', "database=$database/fbdebug-test.fdb" |
+              Set-Content fbdebug-test.properties -Encoding ascii
+
+      - name: Build e testes
+        run: ./mvnw.cmd -B -ntp clean verify
+
+      - name: Guardar relatórios de teste
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-de-teste
+          path: bundles/*/target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Reunir os zips
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item releng/*/target/firebird-tools-*.zip dist
+          $zips = @(Get-ChildItem dist -Filter *.zip)
+          if ($zips.Count -ne 2) { throw "Esperados 2 zips (CE e EE), encontrados $($zips.Count)" }
+          $zips | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } |
+              Set-Content dist/SHA256SUMS.txt -Encoding ascii
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firebird-tools
+          path: dist/
+          if-no-files-found: error
+
+  # Só em tag. Separado do build para que só este job tenha permissão de escrita.
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: firebird-tools
+          path: dist
+
+      - name: Criar a release em rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --title "$GITHUB_REF_NAME"
+          --draft --prerelease --generate-notes --verify-tag

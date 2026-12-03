@@ -50,7 +50,7 @@
                         <artifact>
                             <groupId>dev.fbtools.dbeaver</groupId>
                             <artifactId>dev.fbtools.dbeaver.target</artifactId>
-                            <version>0.1.0-SNAPSHOT</version>
+                            <version>${project.version}</version>
                         </artifact>
                     </target>
                     <targetDefinitionIncludeSource>ignore</targetDefinitionIncludeSource>

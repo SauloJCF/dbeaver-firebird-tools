@@ -80,6 +80,28 @@ Os testes ficam em `bundles/dev.fbtools.dbeaver.psqldebug/test/` e são JUnit co
 
 O `fbdebug-test.properties` é achado subindo a partir da pasta do projeto. Se o código de `src/` não achar `org.antlr...`, use **PDE Tools > Update Classpath…**.
 
+## Publicar uma release
+
+O workflow [`build`](.github/workflows/build.yml) do GitHub Actions compila e roda os testes (Windows, DBeaver CE e Firebird 5 baixados na hora) em todo PR para `develop` ou `master`, e guarda os dois zips como artefato da execução. Num push de tag `vX.Y.Z`, ele também cria a release em **rascunho** (pré-release), com os zips, o `SHA256SUMS.txt` e as notas geradas.
+
+1. Em `develop`, confira a versão com `.\releng\check-version.ps1`. Para mudá-la (POMs, manifests e features de uma vez):
+
+   ```
+   .\mvnw org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version "-DnewVersion=0.2.0-SNAPSHOT"
+   ```
+
+2. Leve `develop` para `master` por PR.
+3. Crie a tag no commit de `master` e envie. A tag precisa ser `v` + a versão sem `-SNAPSHOT`, senão o workflow falha:
+
+   ```
+   git switch master
+   git pull
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+4. Quando o workflow terminar, revise o rascunho em *Releases* no GitHub e publique.
+
 ## Licença
 
 MIT: pode usar, copiar, modificar e redistribuir à vontade, inclusive em projetos comerciais. Veja [LICENSE](LICENSE).
