@@ -20,7 +20,41 @@ env:
   FIREBIRD_SHA256: '26881a3300e03d45d1a4d4ade645ab66ab6f8666fea9678e4cbffa7c70fe15ff'
 
 jobs:
+  # Decide se o PR precisa do build (releng/needs-build.sh). Fora de PR, sempre precisa.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: detect
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+              --jq '.[] | [.status, .filename, .previous_filename // ""] | @tsv')
+            # A API lista no máximo 3000 arquivos: com a lista incompleta, roda o build.
+            if [ "$(grep -c . <<< "$files")" -eq "$CHANGED_FILES" ]; then
+              code=$(bash releng/needs-build.sh <<< "$files")
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Precisa do build: $code"
+
+  # Este é o check obrigatório de develop e master. Pulado, o GitHub o conta como aprovado.
   build:
+    needs: changes
+    # Com != 'false', uma falha do changes roda o build em vez de liberar o PR sem teste.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -105,7 +139,8 @@ jobs:
   # Só em tag. Separado do build para que só este job tenha permissão de escrita.
   release:
     needs: build
-    if: github.ref_type == 'tag'
+    # Sem o !cancelled(), uma falha do changes pularia a release mesmo com o build aprovado.
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

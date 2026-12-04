@@ -82,7 +82,7 @@ O `fbdebug-test.properties` é achado subindo a partir da pasta do projeto. Se o
 
 ## Publicar uma release
 
-O workflow [`build`](.github/workflows/build.yml) do GitHub Actions compila e roda os testes (Windows, DBeaver CE e Firebird 5 baixados na hora) em todo PR para `develop` ou `master`, e guarda os dois zips como artefato da execução. Num push de tag `vX.Y.Z`, ele também cria a release em **rascunho** (pré-release), com os zips, o `SHA256SUMS.txt` e as notas geradas.
+O workflow [`build`](.github/workflows/build.yml) do GitHub Actions compila e roda os testes (Windows, DBeaver CE e Firebird 5 baixados na hora) nos PRs para `develop` ou `master`, e guarda os dois zips como artefato da execução. PR que só mexe em documentação ou harness (`docs/`, `.scratch/`, `.claude/`, `.agents/`, `.opencode/`, `.md` da raiz, `LICENSE`, `NOTICE`, `skills-lock.json`) pula o job `build`, o que o GitHub conta como aprovado; a lista fica em [`releng/needs-build.sh`](releng/needs-build.sh). Num push de tag `vX.Y.Z`, ele também cria a release em **rascunho** (pré-release), com os zips, o `SHA256SUMS.txt` e as notas geradas.
 
 1. Em `develop`, confira a versão com `.\releng\check-version.ps1`. Para mudá-la (POMs, manifests e features de uma vez):
 
