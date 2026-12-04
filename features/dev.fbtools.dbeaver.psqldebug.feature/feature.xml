@@ -2,7 +2,7 @@
 <feature
         id="dev.fbtools.dbeaver.psqldebug.feature"
         label="Firebird PSQL Debugger"
-        version="0.1.0.qualifier"
+        version="0.2.0.qualifier"
         provider-name="Saulo Figueiredo">
 
     <description>

@@ -6,7 +6,7 @@
 
     <groupId>dev.fbtools.dbeaver</groupId>
     <artifactId>fbtools-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Firebird Tools (parent)</name>

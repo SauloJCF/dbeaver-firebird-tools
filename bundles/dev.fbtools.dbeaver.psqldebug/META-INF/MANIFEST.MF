@@ -3,7 +3,7 @@ Bundle-ManifestVersion: 2
 Bundle-Name: Firebird PSQL Debugger
 Bundle-Vendor: Saulo Figueiredo
 Bundle-SymbolicName: dev.fbtools.dbeaver.psqldebug;singleton:=true
-Bundle-Version: 0.1.0.qualifier
+Bundle-Version: 0.2.0.qualifier
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Bundle-ActivationPolicy: lazy
 Bundle-ClassPath: .,
