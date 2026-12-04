@@ -2,30 +2,67 @@
 
 Plugin `dev.fbtools.dbeaver.export` do DBeaver CE 26.2.2: gera, para um banco Firebird 5, um **Script de metadata** (DDL) e um **Script de dados** (`INSERT`s). Instalação: `instalacao-export.md`. Vocabulário em `../GLOSSARY.md`, decisões em `adr/`.
 
+Os prints usam o banco de exemplo `samples/sample-db`.
+
 ## Como abrir
 
-Com uma conexão Firebird selecionada no navegador do DBeaver: clique com o botão direito e escolha **Extract Metadata...**, ou use o menu **Firebird Tools > Extract Metadata...**. O wizard tem quatro abas.
+Conecte-se ao banco e use um destes caminhos:
 
-| Aba | O que faz |
+- botão direito na conexão, no navegador do DBeaver > **Extract Metadata...**;
+
+  <img src="images/export/context-menu.jpg" alt="Menu de contexto da conexão SAMPLE.FDB com o item Extract Metadata" width="360">
+
+- menu **Firebird Tools > Extract Metadata...**, com a conexão selecionada no navegador ou com um editor dela ativo.
+
+  <img src="images/export/firebird-tools-menu.jpg" alt="Menu Firebird Tools aberto com o item Extract Metadata" width="530">
+
+O comando só vale para conexões Firebird. Antes de abrir o wizard, o plugin lê a lista de objetos do banco.
+
+O wizard tem quatro abas: **Objects**, **Data**, **Options** e **Output**. **Finish** fica ativo quando há pelo menos um objeto em *Objects* ou uma tabela em *Data*, e pode ser usado de qualquer aba.
+
+## 1. Objects: o que entra no Script de metadata
+
+À esquerda, a árvore dos objetos do banco, por tipo, com a quantidade de cada um. À direita, os selecionados.
+
+<img src="images/export/wizard-objects.jpg" alt="Aba Objects com a procedure SP_FATURA_PEDIDO e os objetos relacionados na lista de selecionados" width="500">
+
+| Botão | O que faz |
 |---|---|
-| **Objects** | Árvore dos objetos disponíveis e lista dos selecionados. **Add >** / **< Remove**, **Add related objects** (traz o que a seleção precisa para rodar: domínios, generators, exceptions, rotinas, tabelas e views de que ela depende), **Extract all** e **Clear**. |
-| **Data** | Tabelas cujos dados vão para o Script de dados. **Add related** traz as tabelas referenciadas por FK, transitivamente. |
-| **Options** | Opções gerais, de metadata, de grants e de dados (abaixo). As escolhas ficam lembradas para a próxima vez. |
-| **Output** | Arquivo do script de metadata (padrão `<conexão>_<AAAAMMDD-HHMM>.sql`, na última pasta usada), codificação e "Limit file size". Os dados vão para um script à parte, `<arquivo>_data.sql`; com limite de tamanho ele se divide em `<arquivo>_data_001.sql`, `_002`… A opção de abrir no editor ao terminar abre só o arquivo de metadata. |
+| **Add >** | Adiciona os itens marcados na árvore. Marcar o nome de um grupo (por exemplo *Tables*) adiciona todos os objetos dele. |
+| **< Remove** | Tira os itens marcados na lista da direita. |
+| **Add related objects** | Traz o que a seleção precisa para rodar: domínios, generators, exceptions, rotinas, tabelas e views de que ela depende. |
+| **Extract all** | Seleciona tudo. |
+| **Clear** | Esvazia a seleção. |
 
-A extração roda em **background**, com progresso na barra do DBeaver. **Cancelar** para a leitura e apaga o arquivo parcial; a interface continua livre durante o trabalho.
+No print, só a procedure `SP_FATURA_PEDIDO` foi adicionada. **Add related objects** trouxe cinco tabelas, as procedures `SP_TOTAL_PEDIDO` e `SP_VALOR_ITEM` e a function `FN_DESCONTO`.
 
-## Opções
+Sem nenhum objeto aqui, o Script de metadata não é gerado: sai só o de dados.
+
+## 2. Data: o que entra no Script de dados
+
+À esquerda, as tabelas do banco. À direita, as que terão os dados exportados. A escolha é independente da aba *Objects*.
+
+<img src="images/export/wizard-data.jpg" alt="Aba Data com ITEM_PEDIDO e as tabelas pai CLIENTE, PEDIDO e PRODUTO escolhidas" width="500">
+
+**Add >**, **< Remove**, **All** e **Clear** montam a lista. **Add related** traz as tabelas referenciadas por FK, transitivamente. No print, `ITEM_PEDIDO` foi adicionada e **Add related** trouxe `PEDIDO`, `PRODUTO` e `CLIENTE` (pai de `PEDIDO`).
+
+A lista não mostra a ordem de gravação: os `INSERT`s saem em ordem de FK (ver "Script de dados").
+
+## 3. Options
+
+<img src="images/export/wizard-options.jpg" alt="Aba Options com os grupos Geral, Metadata, Grants e Dados nos valores padrão" width="500">
+
+O print mostra os valores padrão. As escolhas ficam lembradas para a próxima vez.
 
 **Geral**
 
 - *Incluir `CREATE DATABASE`*: escreve só o `CREATE DATABASE`, sem usuário nem senha e sempre com `DEFAULT CHARACTER SET`. Não há `CONNECT`.
-- *Sem cabeçalho `SET SQL DIALECT` / `SET NAMES`*: o DBeaver recusa esses comandos no editor; marque para rodar o script lá.
+- *Sem cabeçalho `SET SQL DIALECT` / `SET NAMES`*: o DBeaver recusa esses comandos no editor; marque para rodar o script lá. Vale para os dois scripts.
 
 **Metadata**
 
-- *Set generators*: `SET GENERATOR` com o valor atual.
-- *Incluir descrições*: `COMMENT ON` (a saída é sempre `COMMENT ON`).
+- *Set generators* (ligado): `SET GENERATOR` com o valor atual.
+- *Incluir descrições* (ligado): `COMMENT ON` (a saída é sempre `COMMENT ON`).
 - *Decode domains*: colunas e parâmetros saem com o tipo do domínio (o `CHECK` do domínio não vai).
 - *`CREATE OR ALTER`* para views, procedures, functions e triggers.
 - *Não usar `SET TERM`*: rotinas terminam em `END;`. Nem o `isql` nem o DBeaver rodam esse formato; use só se a ferramenta de destino separar os statements por conta própria.
@@ -34,14 +71,49 @@ A extração roda em **background**, com progresso na barra do DBeaver. **Cancel
 - *`COMPUTED BY` separado*: `ALTER TABLE … ADD` depois do `CREATE TABLE`.
 - *`SEQUENCE` no lugar de `GENERATOR`* (com `START WITH` e `INCREMENT` quando preciso).
 
-**Grants**: *Extrair privilégios* e *só os privilégios dos objetos selecionados*.
+**Grants**
+
+- *Extrair privilégios* (ligado): os `GRANT`s.
+- *Só os privilégios dos objetos selecionados* (ligado): disponível quando a opção acima está marcada.
 
 **Dados**
 
-- Formato de data e de data e hora (padrões do `DateTimeFormatter` do Java; vazio usa o ISO), *prefixo ANSI* (`DATE '…'`, `TIMESTAMP '…'`).
+- Formato de data e de data e hora: padrões do `DateTimeFormatter` do Java; vazio usa o ISO.
+- *Prefixo ANSI*: `DATE '…'`, `TIMESTAMP '…'`.
 - *Remover espaços finais* e *remover caracteres de controle* dos textos.
-- *Extrair BLOBs*: texto inline e binário em `x'…'`. Desmarcado, as colunas BLOB ficam fora do `INSERT` e a extração avisa.
+- *Extrair BLOBs*: texto inline e binário em `x'…'`. Desmarcado (padrão), as colunas BLOB ficam fora do `INSERT` e a extração avisa.
 - *`COMMIT WORK` a cada N registros* (padrão 500) e ao fim de cada tabela.
+
+## 4. Output: onde gravar
+
+<img src="images/export/wizard-output.jpg" alt="Aba Output com o arquivo, a codificação, o limite de tamanho e a opção Abrir no editor ao terminar" width="500">
+
+- **Arquivo:** o do Script de metadata. O padrão é `<conexão>_<AAAAMMDD-HHMM>.sql`, na última pasta usada (na primeira vez, a pasta do usuário). **Procurar...** abre o seletor.
+- **Codificação do arquivo:** *Charset padrão do banco* ou *UTF-8* (ver "Charset e codificação").
+- **Limit file size (MB):** divide o Script de dados; `0` não divide.
+- **Abrir no editor ao terminar:** abre só o Script de metadata.
+
+Os dados vão para um script à parte, `<arquivo>_data.sql`. Com limite de tamanho, ele se divide em `<arquivo>_data_001.sql`, `_002`…
+
+## Executar e conferir o resultado
+
+Clique em **Finish**. A extração roda em **background**, com progresso na barra do DBeaver, e a interface continua livre. **Cancelar** para a leitura e apaga os arquivos que a extração escreveu; uma falha também.
+
+Se houver avisos, um diálogo lista os arquivos gravados e os avisos. Com **Abrir no editor ao terminar**, o Script de metadata abre num editor SQL:
+
+<img src="images/export/result-editor.jpg" alt="Script de metadata gerado aberto no editor SQL, com o cabeçalho SET SQL DIALECT e SET NAMES e os CREATE TABLE" width="700">
+
+O Script de dados da mesma extração começa assim:
+
+```sql
+SET SQL DIALECT 3;
+SET NAMES UTF8;
+
+/* Data: CLIENTE */
+
+INSERT INTO CLIENTE (ID, NOME, CIDADE, LIMITE, ATIVO) VALUES (1, 'ANA SOUZA', 'Sao Paulo', 5000, 1);
+INSERT INTO CLIENTE (ID, NOME, CIDADE, LIMITE, ATIVO) VALUES (2, 'BRUNO LIMA', 'Rio de Janeiro', 2500, 1);
+```
 
 ## Fases do Script de metadata
 
@@ -82,7 +154,9 @@ O arquivo usa por padrão o **charset padrão do banco** (e o `SET NAMES` corres
 ## Rodar o script gerado
 
 - `isql`: `isql -i script.sql` (com `SET TERM`, que é o padrão).
-- DBeaver: abra o `.sql` no editor SQL com a conexão destino e execute como script (**Alt+X**). Marque *Sem cabeçalho* na extração.
+- DBeaver: abra o `.sql` no editor SQL, escolha a conexão destino (o editor aberto pela extração vem sem conexão, `<none>`) e execute como script (**Alt+X**). Marque *Sem cabeçalho* na extração.
+
+Rode primeiro o Script de metadata e depois o de dados, atento aos triggers (ver "Script de dados").
 
 ## Atenção: `-clean` remove o plugin
 
