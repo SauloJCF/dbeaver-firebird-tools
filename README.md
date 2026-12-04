@@ -38,11 +38,11 @@ O zip que a equipe instala no DBeaver é o repositório p2. Para gerá-lo:
 1. Abra um terminal (PowerShell) na raiz do repositório.
 2. Rode `.\mvnw clean verify`. Sem um Firebird 5 local configurado para os Testes diferenciais (ver abaixo), rode `.\mvnw clean verify -DskipTests`.
 3. Confira `BUILD SUCCESS` no fim da saída.
-4. O zip fica em `releng\dev.fbtools.dbeaver.repository\target\firebird-tools-0.1.0.<data-hora>.zip`. O sufixo é o *qualifier* do Tycho (`aaaaMMddHHmm`, em UTC), então cada build gera um nome novo.
+4. O zip fica em `releng\dev.fbtools.dbeaver.repository\target\firebird-tools-<versão>.<data-hora>.zip`. O sufixo é o *qualifier* do Tycho (`aaaaMMddHHmm`, em UTC), então cada build gera um nome novo.
 
 O zip contém as features, o plugin `dev.fbtools.dbeaver.psqldebug` (com o runtime do ANTLR embutido) e o `org.eclipse.debug.ui` 3.22.0 (ADR 0004).
 
-O mesmo build gera também `releng\dev.fbtools.dbeaver.repository.ee\target\firebird-tools-ee-0.1.0.<data-hora>.zip`, para o DBeaver Enterprise 26.2.0. Ele tem o mesmo plugin, com o `org.eclipse.debug.ui` 3.21.0 do EE. São dois zips porque o `debug.ui` e o `debug.core` são singletons: as duas features não cabem num repositório só. O `clean` garante que não sobra zip de build anterior em `target/`.
+O mesmo build gera também `releng\dev.fbtools.dbeaver.repository.ee\target\firebird-tools-ee-<versão>.<data-hora>.zip`, para o DBeaver Enterprise 26.2.0. Ele tem o mesmo plugin, com o `org.eclipse.debug.ui` 3.21.0 do EE. São dois zips porque o `debug.ui` e o `debug.core` são singletons: as duas features não cabem num repositório só. O `clean` garante que não sobra zip de build anterior em `target/`.
 
 ### Testes diferenciais
 
